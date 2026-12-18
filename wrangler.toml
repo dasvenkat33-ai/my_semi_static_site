@@ -1,0 +1,12 @@
+name = "retaj-international-group"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "./public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "retaj_cms_db"
+database_id = "847a648b-0fd4-419f-a7f8-9664d66f8200"
+
+[vars]
+PUBLIC_MEDIA_BASE_URL = "https://media.retajtrading.com"
+FX_API_BASE_URL = "https://v6.exchangerate-api.com/v6"

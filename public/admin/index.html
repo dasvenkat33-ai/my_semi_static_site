@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Retaj CMS Admin</title>
+  <style>
+    :root { --bg:#0d131a; --panel:#151f2b; --border:#263547; --text:#eef3f8; --muted:#93a6bc; --accent:#d4a853; }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:Inter,system-ui,sans-serif; }
+    body { background:var(--bg); color:var(--text); }
+    .login-box { max-width:400px; margin:12vh auto; background:var(--panel); padding:32px; border-radius:14px; border:1px solid var(--border); }
+    input, textarea, select { width:100%; padding:10px 12px; margin-top:6px; margin-bottom:14px; border-radius:8px; border:1px solid var(--border); background:#0b1016; color:#fff; }
+    button { padding:10px 16px; border-radius:8px; border:none; background:var(--accent); color:#0b1016; font-weight:700; cursor:pointer; }
+    button.sec { background:#233142; color:#fff; }
+    button.del { background:#7f1d1d; color:#fff; }
+    .layout { display:grid; grid-template-columns:230px 1fr; min-height:100vh; }
+    aside { background:var(--panel); border-right:1px solid var(--border); padding:24px 16px; display:flex; flex-direction:column; gap:8px; }
+    aside button { text-align:left; background:transparent; color:var(--muted); font-weight:600; }
+    aside button.active, aside button:hover { background:#202e3f; color:var(--accent); }
+    main { padding:28px; max-width:1100px; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:20px; margin-bottom:18px; }
+    .row { display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+    .hidden { display:none !important; }
+  </style>
+</head>
+<body>
+  <div id="login-view" class="login-box">
+    <h2 style="margin-bottom:6px">Retaj CMS Login</h2>
+    <p style="color:var(--muted);font-size:.9rem;margin-bottom:18px">Sign in to manage pages, blocks, media, and multi-currency rates.</p>
+    <label>Email</label>
+    <input id="login-email" type="email" value="md@retajtrading.com" />
+    <label>Password</label>
+    <input id="login-pass" type="password" placeholder="Enter admin password" />
+    <button style="width:100%" onclick="Admin.login()">Sign In</button>
+    <p id="login-err" style="color:#f87171;margin-top:10px;font-size:.88rem"></p>
+  </div>
+
+  <div id="app-view" class="layout hidden">
+    <aside>
+      <strong style="color:var(--accent);padding:0 10px 14px">RETAJ CMS</strong>
+      <button class="active" onclick="Admin.tab('pages', this)">Pages & Sections</button>
+      <button onclick="Admin.tab('media', this)">Media Library (R2)</button>
+      <button onclick="Admin.tab('settings', this)">Site & Multi-Currency</button>
+      <a href="/index.html" target="_blank" style="padding:10px;color:var(--muted);font-size:.9rem">↗ View Live Site</a>
+      <button class="sec" style="margin-top:auto" onclick="Admin.logout()">Log Out</button>
+    </aside>
+    <main>
+      <div id="tab-pages">
+        <div class="row" style="margin-bottom:16px">
+          <h2>Pages & Modular Content Blocks</h2>
+          <button onclick="Admin.createPage()">+ New Page</button>
+        </div>
+        <div id="pages-list"></div>
+        <div id="section-editor" class="card hidden"></div>
+      </div>
+
+      <div id="tab-media" class="hidden">
+        <h2 style="margin-bottom:16px">Media Library (Cloudflare R2)</h2>
+        <div class="card">
+          <input type="file" id="media-file" accept="image/*,.pdf" />
+          <input type="text" id="media-alt" placeholder="Alt text / description" />
+          <button onclick="Admin.uploadMedia()">Upload to R2</button>
+        </div>
+        <div id="media-list"></div>
+      </div>
+
+      <div id="tab-settings" class="hidden">
+        <h2 style="margin-bottom:16px">Global Settings & Multi-Currency API</h2>
+        <div class="card" id="settings-form"></div>
+      </div>
+    </main>
+  </div>
+
+<script>
+const Admin = {
+  async login() {
+    const email = document.getElementById('login-email').value;
+    const password = document.getElementById('login-pass').value;
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      document.getElementById('login-err').textContent = data.error || 'Login failed';
+      return;
+    }
+    document.getElementById('login-view').classList.add('hidden');
+    document.getElementById('app-view').classList.remove('hidden');
+    this.loadPages();
+  },
+  async logout() {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    location.reload();
+  },
+  tab(name, btn) {
+    document.querySelectorAll('aside button').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    ['pages', 'media', 'settings'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name));
+    if (name === 'pages') this.loadPages();
+    if (name === 'media') this.loadMedia();
+    if (name === 'settings') this.loadSettings();
+  },
+  async loadPages() {
+    const res = await fetch('/api/admin/pages');
+    if (res.status === 401) return;
+    document.getElementById('login-view').classList.add('hidden');
+    document.getElementById('app-view').classList.remove('hidden');
+    const { pages } = await res.json();
+    document.getElementById('pages-list').innerHTML = pages.map(p => `
+      <div class="card row">
+        <div>
+          <strong>${p.title}</strong> <span style="color:var(--muted)">(/${p.slug}.html • ${p.status})</span>
+        </div>
+        <div class="row">
+          <button class="sec" onclick="Admin.editSections(${p.id}, '${p.title.replace(/'/g, '')}')">Edit Blocks</button>
+          <button class="del" onclick="Admin.deletePage(${p.id})">Delete</button>
+        </div>
+      </div>
+    `).join('');
+  },
+  async createPage() {
+    const title = prompt('New Page Title (e.g., Projects):');
+    if (!title) return;
+    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    await fetch('/api/admin/pages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slug, title, nav_label: title })
+    });
+    this.loadPages();
+  },
+  async deletePage(id) {
+    if (!confirm('Delete this page and all its sections?')) return;
+    await fetch(`/api/admin/pages?id=${id}`, { method: 'DELETE' });
+    this.loadPages();
+  },
+  async editSections(pageId, title) {
+    const res = await fetch(`/api/admin/sections?page_id=${pageId}`);
+    const { sections } = await res.json();
+    const box = document.getElementById('section-editor');
+    box.classList.remove('hidden');
+    box.innerHTML = `
+      <div class="row" style="margin-bottom:14px">
+        <h3>Sections for: ${title}</h3>
+        <button onclick="Admin.addSection(${pageId})">+ Add Block</button>
+      </div>
+      ${sections.map(s => `
+        <div class="card">
+          <div class="row" style="margin-bottom:8px">
+            <strong>#${s.sort_order} • ${s.section_type.toUpperCase()} — ${s.title || ''}</strong>
+            <button class="del" onclick="Admin.deleteSection(${s.id}, ${pageId}, '${title}')">Remove</button>
+          </div>
+          <label>Section Title</label>
+          <input id="sec-title-${s.id}" value="${s.title || ''}" />
+          <label>Sort Order</label>
+          <input id="sec-order-${s.id}" type="number" value="${s.sort_order}" />
+          <label>Structured Content (JSON)</label>
+          <textarea id="sec-json-${s.id}" rows="6">${s.content_json}</textarea>
+          <button onclick="Admin.saveSection(${s.id}, '${s.section_type}')">Save Block</button>
+        </div>
+      `).join('')}
+    `;
+  },
+  async addSection(pageId) {
+    const section_type = prompt('Block type (hero, stats, cards, split, contact):', 'cards');
+    if (!section_type) return;
+    await fetch('/api/admin/sections', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        page_id: pageId,
+        section_type,
+        title: 'New Section',
+        sort_order: 99,
+        content_json: { heading: 'New Heading', cards: [{ title: 'Item 1', desc: 'Description here' }] }
+      })
+    });
+    this.editSections(pageId, 'Page');
+  },
+  async saveSection(id, section_type) {
+    const title = document.getElementById(`sec-title-${id}`).value;
+    const sort_order = Number(document.getElementById(`sec-order-${id}`).value);
+    const content_json = document.getElementById(`sec-json-${id}`).value;
+    JSON.parse(content_json); // Validate JSON before saving
+    await fetch('/api/admin/sections', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, section_type, title, sort_order, is_visible: 1, content_json })
+    });
+    alert('Block saved!');
+  },
+  async deleteSection(id, pageId, title) {
+    await fetch(`/api/admin/sections?id=${id}`, { method: 'DELETE' });
+    this.editSections(pageId, title);
+  },
+  async loadMedia() {
+    const res = await fetch('/api/admin/media');
+    const { media } = await res.json();
+    document.getElementById('media-list').innerHTML = media.map(m => `
+      <div class="card row">
+        <div><strong>${m.r2_key}</strong><br/><small style="color:var(--muted)">${m.public_url}</small></div>
+        <button class="del" onclick="Admin.deleteMedia(${m.id})">Delete</button>
+      </div>
+    `).join('') || '<p style="color:var(--muted)">No uploaded media yet.</p>';
+  },
+  async uploadMedia() {
+    const file = document.getElementById('media-file').files[0];
+    if (!file) return alert('Select a file first');
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('alt_text', document.getElementById('media-alt').value);
+    await fetch('/api/admin/media', { method: 'POST', body: fd });
+    this.loadMedia();
+  },
+  async deleteMedia(id) {
+    await fetch(`/api/admin/media?id=${id}`, { method: 'DELETE' });
+    this.loadMedia();
+  },
+  async loadSettings() {
+    const res = await fetch('/api/admin/settings');
+    const { settings } = await res.json();
+    const keys = ['company_name','tagline','address','email','show_banking_public','currency_enabled','base_currency','active_currencies','fx_cache_hours'];
+    document.getElementById('settings-form').innerHTML = keys.map(k => `
+      <label>${k}</label>
+      <input id="set-${k}" value='${(settings[k] || '').replace(/'/g, "&apos;")}' />
+    `).join('') + `
+      <div class="row">
+        <button onclick="Admin.saveSettings()">Save Settings</button>
+        <button class="sec" onclick="Admin.refreshFx()">Refresh Multi-Currency Rates Now</button>
+      </div>
+    `;
+  },
+  async saveSettings() {
+    const keys = ['company_name','tagline','address','email','show_banking_public','currency_enabled','base_currency','active_currencies','fx_cache_hours'];
+    const payload = {};
+    keys.forEach(k => payload[k] = document.getElementById('set-' + k).value);
+    await fetch('/api/admin/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    alert('Settings saved!');
+  },
+  async refreshFx() {
+    const res = await fetch('/api/admin/settings', { method: 'POST' });
+    const data = await res.json();
+    alert(res.ok ? `Rates sync status: ${JSON.stringify(data)}` : `Error: ${data.error}`);
+  }
+};
+Admin.loadPages();
+</script>
+</body>
+</html>
