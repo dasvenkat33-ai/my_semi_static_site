@@ -219,7 +219,7 @@
           </div>
           <div>
             <h4>Location</h4>
-            <p>Assalam Building, Near Union Metro Station Exit 2<br/>Deira Dubai, United Arab Emirates.</p>
+            <p>Salam Building,<br/>Union Metro Station Exit 2, Deira Dubai,<br/>United Arab Emirates.</p>
           </div>
         </div>
         <div class="footer-bottom">
@@ -479,6 +479,7 @@
 
   window.RetajApp = RetajApp;
 })();
+
 
 
 
