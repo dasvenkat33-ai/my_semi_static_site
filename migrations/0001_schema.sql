@@ -1,4 +1,4 @@
--- Step 2: Cloudflare D1 Schema for Retaj International Group Semi-Static CMS
+﻿-- Step 2: Cloudflare D1 Schema for Retaj International LLC Semi-Static CMS
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS users (
@@ -56,3 +56,4 @@ CREATE TABLE IF NOT EXISTS currency_rates (
   fetched_at DATETIME NOT NULL,
   PRIMARY KEY (base_currency, target_currency)
 );
+

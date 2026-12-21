@@ -87,7 +87,7 @@
     currency: localStorage.getItem("retaj_currency") || "AED",
     rates: { ...DEFAULT_RATES },
     settings: {
-      site_name: "RETAJ INTERNATIONAL GROUP",
+      site_name: "RETAJ INTERNATIONAL LLC",
       logo_url: "/images/logo.svg",
       tagline: "Multi-Division International Trade, Industrial Supply & Logistics",
       email: "info@retajtrading.com",
@@ -126,7 +126,7 @@
     const configuredLogo = (state.settings.logo_url || state.settings.logo || "").trim();
     const primarySrc = configuredLogo || "/images/logo.svg";
     const fallbackSrc = primarySrc.endsWith(".svg") ? "/images/logo.jpeg" : "/images/logo.svg";
-    const siteName = escapeHtml(state.settings.site_name || "RETAJ INTERNATIONAL GROUP");
+    const siteName = escapeHtml(state.settings.site_name || "RETAJ INTERNATIONAL LLC");
 
     brandLink.innerHTML = `
       <img
@@ -200,7 +200,7 @@
       footer = document.createElement("footer");
       document.body.appendChild(footer);
     }
-    const name = escapeHtml(state.settings.site_name || "Retaj International Group");
+    const name = escapeHtml(state.settings.site_name || "Retaj International LLC");
     const tagline = escapeHtml(state.settings.tagline || "International Trade, Industrial Supply & Logistics");
     const location = escapeHtml(state.settings.location || "Dubai, United Arab Emirates");
     const email = escapeHtml(state.settings.email || "info@retajtrading.com");
@@ -240,7 +240,7 @@
         <div class="container hero-video-content">
           <div class="hero-copy-box">
             <span class="hero-eyebrow">UAE &amp; International Operations</span>
-            <h1>${escapeHtml(state.settings.site_name || "Retaj International Group")}</h1>
+            <h1>${escapeHtml(state.settings.site_name || "Retaj International LLC")}</h1>
             <p>${escapeHtml(state.settings.tagline || "Delivering structured commercial supply, heavy equipment coordination, and cross-border trade solutions with clarity and reliability.")}</p>
             <div class="btn-row">
               <a class="btn btn-primary" href="/divisions.html">Explore Divisions</a>
@@ -282,7 +282,7 @@
         <div class="container">
           <span class="hero-eyebrow">About</span>
           <h1>Built on Discipline, Trust &amp; Execution</h1>
-          <p>Retaj International Group operates with a practical, results-driven approach to commercial supply, equipment sourcing, and regional trade.</p>
+          <p>Retaj International LLC operates with a practical, results-driven approach to commercial supply, equipment sourcing, and regional trade.</p>
         </div>
       </section>
       <section class="page-band">
@@ -372,7 +372,7 @@
       <section class="hero-section">
         <div class="container">
           <span class="hero-eyebrow">Get In Touch</span>
-          <h1>Connect With Retaj International Group</h1>
+          <h1>Connect With Retaj International LLC</h1>
           <p>Reach out regarding trade inquiries, equipment schedules, or division partnerships.</p>
         </div>
       </section>
@@ -479,6 +479,7 @@
 
   window.RetajApp = RetajApp;
 })();
+
 
 
 
