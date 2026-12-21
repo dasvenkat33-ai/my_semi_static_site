@@ -223,7 +223,7 @@
           </div>
         </div>
         <div class="footer-bottom">
-          <span>&copy; ${new Date().getFullYear()} ${name}. All rights reserved.</span>
+          <span>&copy; ${new Date().getFullYear()} ${name}. All rights reserved. | <a href="/privacy-policy.html">Privacy Policy</a></span>
         </div>
       </div>
     `;
@@ -479,6 +479,7 @@
 
   window.RetajApp = RetajApp;
 })();
+
 
 
 
